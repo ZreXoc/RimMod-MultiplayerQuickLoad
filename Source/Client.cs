@@ -1,0 +1,158 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Reflection.Emit;
+using HarmonyLib;
+using UnityEngine;
+using Verse;
+
+namespace MultiplayerQuickLoad;
+
+internal static class Client
+{
+    const string Reload = "CT.MQL.HostReload";
+    const string HostLeft = "CT.Session.HostLeft";
+    static readonly Type Runtime = AccessTools.TypeByName("ColonyTogether.SessionRuntime");
+    static readonly Type Remote = AccessTools.TypeByName("ColonyTogether.Remote");
+    static readonly FieldInfo RemoteError = AccessTools.Field(Remote, "Error");
+    static readonly FieldInfo Admitted = AccessTools.Field(Remote, "admitted");
+    static readonly FieldInfo CurrentClient = AccessTools.Field(AccessTools.TypeByName("ColonyTogether.Bridge"), "Client");
+    static readonly FieldInfo Connection = AccessTools.Field(Runtime, "connection");
+    static readonly FieldInfo Password = AccessTools.Field(Connection.FieldType, "Password");
+    static readonly FieldInfo RetryJoin = AccessTools.Field(Runtime, "retryJoin");
+    static readonly FieldInfo RetryError = AccessTools.Field(Runtime, "retryError");
+    static readonly FieldInfo Lifecycle = AccessTools.Field(Runtime, "Lifecycle");
+    static readonly PropertyInfo Generation = AccessTools.Property(Lifecycle.FieldType, "Generation");
+    static readonly MethodInfo BeginJoin = AccessTools.Method(Runtime, "BeginJoin");
+    static readonly Action<Action, Action<Exception>> AfterPatches = AccessTools.Method(Runtime, "AfterSessionPatches").CreateDelegate<Action<Action, Action<Exception>>>();
+    static long SessionNumber => (long)Generation.GetValue(Lifecycle.GetValue(null));
+    static bool Idle => Current.ProgramState == ProgramState.Entry && Connection.GetValue(null) == null;
+
+    [ThreadStatic] static bool sendingReload;
+    internal static void NotifyReload(Action farewell)
+    {
+        sendingReload = true;
+        try { farewell(); }
+        finally { sendingReload = false; }
+    }
+
+    [HarmonyPatch("ColonyTogether.SessionFarewell", "Send")]
+    static class Farewell
+    {
+        // Change just this farewell's native terminal reason, before native queue drain.
+        static string Reason() => sendingReload ? Reload : HostLeft;
+        static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+        {
+            bool found = false;
+            foreach (var i in instructions)
+            {
+                if (i.opcode == OpCodes.Ldstr && Equals(i.operand, HostLeft))
+                {
+                    found = true;
+                    i.opcode = OpCodes.Call;
+                    i.operand = AccessTools.Method(typeof(Farewell), nameof(Reason));
+                }
+                yield return i;
+            }
+            if (!found) throw new MissingMethodException("MP farewell reason not found");
+        }
+    }
+
+    // MP's retry object already includes the address/Steam target, port, name and host pin.
+    // Only pass its password in memory, and only along the marked session's own retry chain.
+    static object expectedRetry;
+    static System.WeakReference<object> attempt;
+    static long stopAt;
+
+    [HarmonyPatch("ColonyTogether.SessionRuntime", "Leave")]
+    static class TerminalDisconnect
+    {
+        static readonly FieldInfo Error = AccessTools.Field(Runtime, "Error");
+        static void Prefix()
+        {
+            // Update sets both errors from the same reason immediately before Leave.
+            // CancelJoin only sets retryError; ordinary voluntary Leave has no retry object.
+            if (RetryJoin.GetValue(null) == null || Error.GetValue(null) is not string { Length: > 0 } reason ||
+                !ReferenceEquals(reason, RetryError.GetValue(null)) || expectedRetry != null) return;
+            CaptureRetry();
+        }
+    }
+
+    static void CaptureRetry()
+    {
+        var remote = CurrentClient.GetValue(null);
+        var old = Connection.GetValue(null);
+        var next = RetryJoin.GetValue(null);
+        expectedRetry = null;
+        if (remote == null || old == null || next == null) return;
+        var reason = (string)RemoteError.GetValue(remote);
+        bool admitted = (bool)Admitted.GetValue(remote);
+        if (reason == Reload && admitted)
+            stopAt = Environment.TickCount64 + 300_000;
+        else if (admitted || attempt == null || !attempt.TryGetTarget(out var owned) || owned != old ||
+                 reason is not ("CT.Join.CannotReach" or "CT.Join.ConnectionLost" or "CT.Steam.ConnectFailed" or
+                     "CT.Refuse.ServerStarting" or "CT.Refuse.HandshakeTimeout" or "CT.Refuse.RateLimit" or
+                     "CT.Refuse.AlreadyConnected" or "CT.Refuse.SendBacklog"))
+            return;
+        attempt = null;
+        if (Environment.TickCount64 >= stopAt)
+        {
+            RetryError.SetValue(null, "MQL.RejoinTimeout".Translate().ToString());
+            return;
+        }
+        Password.SetValue(next, Password.GetValue(old));
+        expectedRetry = next;
+    }
+
+    [HarmonyPatch("ColonyTogether.SessionRuntime", "ShowRetry")]
+    static class RetryDialog
+    {
+        static bool Prefix()
+        {
+            var next = expectedRetry;
+            expectedRetry = null;
+            if (next == null || next != RetryJoin.GetValue(null)) return true;
+            RetryJoin.SetValue(null, null);
+            RetryError.SetValue(null, "");
+            Find.WindowStack.Add(new WaitWindow(next));
+            return false;
+        }
+    }
+
+    sealed class WaitWindow(object target) : Window
+    {
+        readonly long session = SessionNumber;
+        readonly long after = Environment.TickCount64 + 4_000;
+        public override Vector2 InitialSize => new(440f, 155f);
+        public override void PreOpen()
+        {
+            absorbInputAroundWindow = true;
+            closeOnCancel = true;
+            base.PreOpen();
+        }
+        public override void DoWindowContents(Rect r)
+        {
+            Widgets.Label(new Rect(0, 0, r.width, r.height - 45), "MQL.WaitForHost".Translate());
+            if (Widgets.ButtonText(new Rect((r.width - 130) / 2, r.height - 38, 130, 38), "Cancel".Translate())) Close();
+        }
+        public override void WindowUpdate()
+        {
+            base.WindowUpdate();
+            if (!Idle || SessionNumber != session) { Close(false); return; }
+            if (Environment.TickCount64 < after || LongEventHandler.AnyEventNowOrWaiting) return;
+            Close(false);
+            AfterPatches(() =>
+            {
+                if (!Idle || SessionNumber != session) return;
+                if (Environment.TickCount64 >= stopAt) { Failed("MQL.RejoinTimeout".Translate()); return; }
+                attempt = new System.WeakReference<object>(target);
+                BeginJoin.Invoke(null, new[] { target });
+            }, e => Failed(e.GetBaseException().Message));
+        }
+        static void Failed(string text)
+        {
+            attempt = null;
+            Messages.Message(text, RimWorld.MessageTypeDefOf.RejectInput, false);
+        }
+    }
+}
