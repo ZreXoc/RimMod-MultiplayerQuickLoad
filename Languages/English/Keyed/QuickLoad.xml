@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
   <CT.MQL.HostReload>The host is loading a save.</CT.MQL.HostReload>
-  <MQL.WaitForHost>The host is loading a save. You’ll automatically rejoin the same room. You can cancel to stop waiting.</MQL.WaitForHost>
+  <MQL.WaitForHost>Waiting for the host to reload. Reconnect attempt {0} in {1}s. Cancel to stop.</MQL.WaitForHost>
   <MQL.RejoinTimeout>Timed out waiting for the host to reload. You can still join manually.</MQL.RejoinTimeout>
   <MQL_LoadMenu>Load multiplayer save</MQL_LoadMenu>
   <MQL_ConfirmReload>Load “{0}”? Unsaved progress will be lost. The room will reopen with the same settings, and other players will be notified to reconnect.</MQL_ConfirmReload>
+  <MQL_CheckingSave>Checking save “{0}”. The room is still online and will reopen only after the check passes.</MQL_CheckingSave>
   <MQL_ReloadFailed>Could not load the multiplayer save: {0}</MQL_ReloadFailed>
   <MQL_InvalidSave>The file is not a complete RimWorld save or has changed.</MQL_InvalidSave>
   <MQL_BlockedLoad>You cannot load a save in the current multiplayer state.</MQL_BlockedLoad>

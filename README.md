@@ -1,29 +1,37 @@
-# Multiplayer Quick Load（联机读档）
+# Multiplayer Quick Load · 联机读档
 
-让《环世界》联机房主从游戏菜单读档，不必手动退房再开房。模组会按原房间设置重开会话，其他玩家自动重新加入；不是在旧会话中直接切换存档。
+简体中文 · [English](README.en.md)
 
-## 安装与加载
+当使用 RimWorld Multiplayer 联机时，房主读档会自动解散房间。房主需要重新手动开房，其他玩家需要重新回到房间列表，非常麻烦。
 
-房主和每位客户端都要安装相同版本。将本模组目录放到 `RimWorld/Mods/MultiplayerQuickLoad/`，确保该目录下直接包含 `About/`、`Assemblies/` 和 `Languages/`。仓库已附编译好的 DLL，玩家无需自行构建。
+装上这个模组后，**房主可以直接读档，而其他玩家会自动重连**。
 
-在游戏的模组列表中启用 [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)、[RimWorld Multiplayer](https://steamcommunity.com/sharedfiles/filedetails/?id=3825809806) 和 **Multiplayer Quick Load**，将本模组排在这两个依赖之后。
+## 房主：像单人游戏一样读档
 
-## 使用
+按 `Esc`，点击「保存」下方的 **联机读档**，选中要读的存档并确认。**未保存的进度会丢失**，想保留当前进度的话，记得先保存。
 
-1. **房主**在联机游戏中按 `Esc` → **联机读档**，选择目标存档。确认前可以取消，原房间不受影响。确认后，模组先检查存档，再关闭旧房间并用所选存档重开。**当前未保存的进度会丢失。** 此入口仅供普通房主使用，不适用于专用服务器或承诺模式。
-2. **客户端**收到“房主正在读档”提示后，保留等待窗口即可自动重连，无需重新输入地址或密码。等待时可点 **取消** 或按 `Esc` 停止自己的重连，不影响房主和其他玩家。
-3. 房间尚未就绪时，客户端会继续尝试，自动重试窗口为 5 分钟。取消或超时后，仍可从联机菜单手动加入。普通掉线或房主正常退出不会触发这套自动重连流程。
+![房主的 Esc 菜单，保存下方是「联机读档」](Screenshots/host-zh.png)
 
-## 从源码构建
+模组会先检查存档，检查通过后才会解散房间，按原设置重新开房。检查期间房间仍然在线，关掉提示也不会中断检查。
 
-需要 .NET 10 SDK，以及已安装的游戏和上述两个依赖。在仓库根目录运行（将路径换成自己的 Steam 库）：
+只有在游戏里开房的房主能使用这个入口。专用服务器和承诺模式不支持联机读档。
 
-```sh
-dotnet build Source/MultiplayerQuickLoad.csproj -c Release -p:SteamAppsDir="/path/to/SteamLibrary/steamapps"
-```
+## 其他玩家：等游戏自动重连
 
-工程默认从 `steamapps/common/RimWorld` 读取游戏程序集，从 `steamapps/workshop/content/294100` 读取模组程序集；若两者不在同一个 Steam 库，可分别用 `-p:GameDir=...` 和 `-p:WorkshopDir=...` 指定这两个目录。输出为 `Assemblies/MultiplayerQuickLoad.dll`。
+房主读档时，你会看到下面的提示。倒计时结束后游戏会自动尝试重连。如果房间还没开好，游戏会继续重试，最长等 5 分钟。
 
-## 验证范围
+![等待房主读档，4 秒后开始第 1 次重连](Screenshots/wait-zh.png)
 
-已在 **RimWorld 1.7.5028 + RimWorld Multiplayer 0.55** 的隔离环境中通过双端直接连接测试：房主读档后，客户端可自动重新加入。**Steam 联机和整套用户模组组合均未测试。**
+![重新连接后加载世界的进度条](Screenshots/reconnect-zh.png)
+
+点 **取消** 或按 `Esc` 可以停止自己的重连。取消或超时后，仍可从多人游戏菜单手动加入。
+
+## 安装与加载顺序
+
+房主和所有玩家都要安装相同版本的模组，并按以下顺序启用：
+
+1. [Harmony](https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077)
+2. [RimWorld Multiplayer](https://steamcommunity.com/sharedfiles/filedetails/?id=3825809806)
+3. **Multiplayer Quick Load**
+
+**测试范围：** RimWorld 1.7.5028 + RimWorld Multiplayer 0.55，已通过房主与一名玩家直连读档、自动重连测试。

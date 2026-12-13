@@ -5,7 +5,9 @@
   <packageId>zrexoc.multiplayerquickload</packageId>
   <supportedVersions><li>1.7</li></supportedVersions>
   <modVersion>1.0.0</modVersion>
-  <description>Reload a save in a hosted RimWorld Multiplayer game. Install on the host and every client.</description>
+  <description>Reload a save in a hosted RimWorld Multiplayer game. Install on the host and every client.
+
+GitHub: https://github.com/ZreXoc/RimMod-MultiplayerQuickLoad</description>
   <modDependencies>
     <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl></li>
     <li><packageId>Rimworld.Multiplayer</packageId><displayName>RimWorld Multiplayer</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/3825809806</steamWorkshopUrl></li>

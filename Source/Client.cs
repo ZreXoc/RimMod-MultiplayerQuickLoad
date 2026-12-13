@@ -63,6 +63,7 @@ internal static class Client
     static object expectedRetry;
     static System.WeakReference<object> attempt;
     static long stopAt;
+    static int nextAttemptNumber;
 
     [HarmonyPatch("ColonyTogether.SessionRuntime", "Leave")]
     static class TerminalDisconnect
@@ -88,12 +89,17 @@ internal static class Client
         var reason = (string)RemoteError.GetValue(remote);
         bool admitted = (bool)Admitted.GetValue(remote);
         if (reason == Reload && admitted)
+        {
+            nextAttemptNumber = 1;
             stopAt = Environment.TickCount64 + 300_000;
+        }
         else if (admitted || attempt == null || !attempt.TryGetTarget(out var owned) || owned != old ||
                  reason is not ("CT.Join.CannotReach" or "CT.Join.ConnectionLost" or "CT.Steam.ConnectFailed" or
                      "CT.Refuse.ServerStarting" or "CT.Refuse.HandshakeTimeout" or "CT.Refuse.RateLimit" or
                      "CT.Refuse.AlreadyConnected" or "CT.Refuse.SendBacklog"))
             return;
+        else
+            nextAttemptNumber++;
         attempt = null;
         if (Environment.TickCount64 >= stopAt)
         {
@@ -114,15 +120,18 @@ internal static class Client
             if (next == null || next != RetryJoin.GetValue(null)) return true;
             RetryJoin.SetValue(null, null);
             RetryError.SetValue(null, "");
-            Find.WindowStack.Add(new WaitWindow(next));
+            Find.WindowStack.Add(new WaitWindow(next, nextAttemptNumber));
             return false;
         }
     }
 
-    sealed class WaitWindow(object target) : Window
+    sealed class WaitWindow(object target, int attemptNumber) : Window
     {
         readonly long session = SessionNumber;
         readonly long after = Environment.TickCount64 + 4_000;
+        readonly TaggedString cancel = "Cancel".Translate();
+        int displayedSeconds = -1;
+        TaggedString status;
         public override Vector2 InitialSize => new(440f, 155f);
         public override void PreOpen()
         {
@@ -132,8 +141,14 @@ internal static class Client
         }
         public override void DoWindowContents(Rect r)
         {
-            Widgets.Label(new Rect(0, 0, r.width, r.height - 45), "MQL.WaitForHost".Translate());
-            if (Widgets.ButtonText(new Rect((r.width - 130) / 2, r.height - 38, 130, 38), "Cancel".Translate())) Close();
+            int seconds = (int)((Math.Max(0L, after - Environment.TickCount64) + 999) / 1000);
+            if (seconds != displayedSeconds)
+            {
+                status = "MQL.WaitForHost".Translate(attemptNumber, seconds);
+                displayedSeconds = seconds;
+            }
+            Widgets.Label(new Rect(0, 0, r.width, r.height - 45), status);
+            if (Widgets.ButtonText(new Rect((r.width - 130) / 2, r.height - 38, 130, 38), cancel)) Close();
         }
         public override void WindowUpdate()
         {

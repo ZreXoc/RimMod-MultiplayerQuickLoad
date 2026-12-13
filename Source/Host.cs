@@ -36,11 +36,18 @@ internal static class Host
         }
     }
 
-    private static Task<Save> checking;
-    private static object sourceLobby;
+    private static (Task<Save> task, object lobby, Dialog_MessageBox notice)? checking;
     private static (Save save, object settings)? reopen;
 
     private static bool Hosting => Current.ProgramState == ProgramState.Playing && NativeHost() && !Dedicated();
+
+    private static bool ShowCheckNotice(object lobby)
+    {
+        if (checking is not { } active || active.lobby != lobby) return false;
+        if (Find.WindowStack.IsOpen(active.notice)) Find.WindowStack.Notify_ManuallySetFocus(active.notice);
+        else Find.WindowStack.Add(active.notice);
+        return true;
+    }
 
     [HarmonyPatch(typeof(OptionListingUtility), nameof(OptionListingUtility.DrawOptionListing), typeof(Rect), typeof(List<ListableOption>))]
     private static class Menu
@@ -64,23 +71,28 @@ internal static class Host
         private static bool Prefix(string __0)
         {
             if (!Hosting) return true; // Includes the native client snapshot and startup loads.
+            var lobby = GetLobby.Invoke(null, null);
+            if (ShowCheckNotice(lobby)) return false;
             if (Current.Game.Info.permadeathMode || LongEventHandler.AnyEventNowOrWaiting || checking != null || reopen.HasValue)
             {
                 Messages.Message("MQL_BlockedLoad".Translate(), MessageTypeDefOf.RejectInput, false);
                 return false;
             }
-            var lobby = GetLobby.Invoke(null, null);
             Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation("MQL_ConfirmReload".Translate(__0), () =>
             {
-                if (lobby == null || !Hosting || GetLobby.Invoke(null, null) != lobby || checking != null || reopen.HasValue) return;
+                if (lobby == null || !Hosting || GetLobby.Invoke(null, null) != lobby || ShowCheckNotice(lobby) || checking != null || reopen.HasValue) return;
                 if (string.IsNullOrEmpty(__0) || Path.GetFileName(__0) != __0)
                 {
                     Failed(new InvalidDataException());
                     return;
                 }
                 string path = GenFilePaths.FilePathForSavedGame(__0);
-                sourceLobby = lobby;
-                checking = Task.Run(() => Inspect(__0, path));
+                var notice = new Dialog_MessageBox("MQL_CheckingSave".Translate(__0), "Close".Translate())
+                {
+                    forcePause = false, absorbInputAroundWindow = false, onlyOneOfTypeAllowed = false, soundAppear = null
+                };
+                checking = (Task.Run(() => Inspect(__0, path)), lobby, notice);
+                ShowCheckNotice(lobby);
             }, destructive: true));
             return false;
         }
@@ -117,17 +129,16 @@ internal static class Host
     {
         private static void Postfix()
         {
-            if (checking is { IsCompleted: true } task)
+            if (checking is { } active && active.task.IsCompleted)
             {
                 checking = null;
-                var lobby = sourceLobby;
-                sourceLobby = null;
+                Find.WindowStack.TryRemove(active.notice, false);
                 try
                 {
-                    var save = task.GetAwaiter().GetResult();
-                    if (!Hosting || GetLobby.Invoke(null, null) != lobby || LongEventHandler.AnyEventNowOrWaiting) return;
+                    var save = active.task.GetAwaiter().GetResult();
+                    if (!Hosting || GetLobby.Invoke(null, null) != active.lobby || LongEventHandler.AnyEventNowOrWaiting) return;
                     if (!save.Unchanged()) throw new InvalidDataException();
-                    var settings = Copy.Invoke(Settings.GetValue(lobby), null);
+                    var settings = Copy.Invoke(Settings.GetValue(active.lobby), null);
                     // Send the native shutdown frame without generating or distributing
                     // a farewell save of the world the players are about to discard.
                     Client.NotifyReload(() => Farewell(false));
