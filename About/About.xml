@@ -4,7 +4,7 @@
   <author>ZreXoc</author>
   <packageId>zrexoc.multiplayerquickload</packageId>
   <supportedVersions><li>1.7</li></supportedVersions>
-  <modVersion>1.0.0</modVersion>
+  <modVersion>1.1.0</modVersion>
   <description>Reload a save in a hosted RimWorld Multiplayer game. Install on the host and every client.
 
 GitHub: https://github.com/ZreXoc/RimMod-MultiplayerQuickLoad</description>

@@ -24,6 +24,7 @@ internal static class Client
     static readonly FieldInfo Lifecycle = AccessTools.Field(Runtime, "Lifecycle");
     static readonly PropertyInfo Generation = AccessTools.Property(Lifecycle.FieldType, "Generation");
     static readonly MethodInfo BeginJoin = AccessTools.Method(Runtime, "BeginJoin");
+    static readonly MethodInfo HostEnded = AccessTools.Method(AccessTools.TypeByName("ColonyTogether.ModSettingsProfile"), "HostEnded");
     static readonly Action<Action, Action<Exception>> AfterPatches = AccessTools.Method(Runtime, "AfterSessionPatches").CreateDelegate<Action<Action, Action<Exception>>>();
     static long SessionNumber => (long)Generation.GetValue(Lifecycle.GetValue(null));
     static bool Idle => Current.ProgramState == ProgramState.Entry && Connection.GetValue(null) == null;
@@ -106,6 +107,9 @@ internal static class Client
             RetryError.SetValue(null, "MQL.RejoinTimeout".Translate().ToString());
             return;
         }
+        // MP only retains synced settings for its own HostLeft reasons. BeforeJoin
+        // consumes that hint, so renew it for each retry of this same connection.
+        HostEnded.Invoke(null, new[] { old });
         Password.SetValue(next, Password.GetValue(old));
         expectedRetry = next;
     }
@@ -128,7 +132,8 @@ internal static class Client
     sealed class WaitWindow(object target, int attemptNumber) : Window
     {
         readonly long session = SessionNumber;
-        readonly long after = Environment.TickCount64 + 4_000;
+        long after = Environment.TickCount64 + (attemptNumber == 1 ? 2_000 : 4_000);
+        readonly TaggedString reconnect = "MQL.ReconnectNow".Translate();
         readonly TaggedString cancel = "Cancel".Translate();
         int displayedSeconds = -1;
         TaggedString status;
@@ -148,7 +153,9 @@ internal static class Client
                 displayedSeconds = seconds;
             }
             Widgets.Label(new Rect(0, 0, r.width, r.height - 45), status);
-            if (Widgets.ButtonText(new Rect((r.width - 130) / 2, r.height - 38, 130, 38), cancel)) Close();
+            float half = r.width / 2;
+            if (Widgets.ButtonText(new Rect(half - 166, r.height - 38, 160, 38), reconnect)) after = 0;
+            if (Widgets.ButtonText(new Rect(half + 6, r.height - 38, 160, 38), cancel)) Close();
         }
         public override void WindowUpdate()
         {

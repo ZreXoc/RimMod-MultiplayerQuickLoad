@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
   <CT.MQL.HostReload>房主正在读档。</CT.MQL.HostReload>
-  <MQL.WaitForHost>等待房主读档。第 {0} 次重连将在 {1} 秒后开始。取消可停止重连。</MQL.WaitForHost>
+  <MQL.WaitForHost>房主正在读档。{1} 秒后自动开始第 {0} 次重连。</MQL.WaitForHost>
+  <MQL.ReconnectNow>立即重连</MQL.ReconnectNow>
+  <MQL_WaitForAutosave>正在等待自动保存完成。房间仍在线，保存结束后将继续读档。</MQL_WaitForAutosave>
   <MQL.RejoinTimeout>等待房主读档超时。你仍可手动加入房间。</MQL.RejoinTimeout>
   <MQL_LoadMenu>联机读档</MQL_LoadMenu>
   <MQL_ConfirmReload>读入「{0}」？未保存的进度将丢失。房间将按原设置重开，其他玩家会收到重连通知。</MQL_ConfirmReload>

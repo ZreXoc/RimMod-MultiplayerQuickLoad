@@ -13,11 +13,11 @@ namespace MultiplayerQuickLoad;
 
 internal static class Host
 {
-    // MP 0.55 has no in-place world switch. A fresh authority, roster and epoch are
-    // created by MultiplayerGameComponent.LoadedGame only in the SelectingSave phase.
+    // Re-enter MP's saved-game hosting flow to create a fresh authority and roster.
     private static readonly Type Runtime = AccessTools.TypeByName("ColonyTogether.SessionRuntime");
     private static readonly Func<bool> NativeHost = AccessTools.PropertyGetter(Runtime, "NativeHost").CreateDelegate<Func<bool>>();
     private static readonly Func<bool> Dedicated = AccessTools.PropertyGetter(AccessTools.TypeByName("ColonyTogether.DedicatedServer"), "On").CreateDelegate<Func<bool>>();
+    private static readonly Func<bool> Autosaving = AccessTools.PropertyGetter(AccessTools.TypeByName("ColonyTogether.SlicedAutosave"), "Holding").CreateDelegate<Func<bool>>();
     private static readonly MethodInfo GetLobby = AccessTools.PropertyGetter(Runtime, "Lobby");
     private static readonly FieldInfo Settings = AccessTools.Field(GetLobby.ReturnType, "Settings");
     private static readonly MethodInfo Copy = AccessTools.Method(Settings.FieldType, "Copy");
@@ -36,7 +36,7 @@ internal static class Host
         }
     }
 
-    private static (Task<Save> task, object lobby, Dialog_MessageBox notice)? checking;
+    private static (Task<Save> task, object lobby, Dialog_MessageBox notice, bool waiting)? checking;
     private static (Save save, object settings)? reopen;
 
     private static bool Hosting => Current.ProgramState == ProgramState.Playing && NativeHost() && !Dedicated();
@@ -91,7 +91,7 @@ internal static class Host
                 {
                     forcePause = false, absorbInputAroundWindow = false, onlyOneOfTypeAllowed = false, soundAppear = null
                 };
-                checking = (Task.Run(() => Inspect(__0, path)), lobby, notice);
+                checking = (Task.Run(() => Inspect(__0, path)), lobby, notice, false);
                 ShowCheckNotice(lobby);
             }, destructive: true));
             return false;
@@ -131,6 +131,18 @@ internal static class Host
         {
             if (checking is { } active && active.task.IsCompleted)
             {
+                // Send(false) skips MP's synchronous autosave flush. Let the normal
+                // frame loop finish the capture before checking the file again.
+                if (active.task.IsCompletedSuccessfully && Hosting && GetLobby.Invoke(null, null) == active.lobby && Autosaving())
+                {
+                    if (!active.waiting)
+                    {
+                        active.notice.text = "MQL_WaitForAutosave".Translate();
+                        active.waiting = true;
+                        checking = active;
+                    }
+                    return;
+                }
                 checking = null;
                 Find.WindowStack.TryRemove(active.notice, false);
                 try

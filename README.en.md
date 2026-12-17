@@ -12,15 +12,15 @@ Press `Esc`, choose **Load multiplayer save** below **Save**, then pick a save a
 
 ![Host’s Esc menu with Load multiplayer save below Save](Screenshots/host-en.png)
 
-The room stays open while the mod checks the save. If the check passes, the mod reopens the room with the same settings. Closing the status message won’t stop the check.
+The save picker still comes from RimWorld or a mod such as RimSaves. The room stays open while Quick Load checks the save and waits for any active Multiplayer autosave to finish. Closing the message won’t stop the check. The room then reopens with the same settings.
 
 Only the player hosting the game can do this. Dedicated servers and commitment mode aren’t supported.
 
 ## Other players: wait for the game to reconnect
 
-When the host loads a save, you’ll see the message below. Your game will try to reconnect when the countdown ends. If the room isn’t ready yet, it’ll keep trying for up to 5 minutes.
+Your game reconnects automatically after 2 seconds. Click **Reconnect now** to skip the countdown. Multiplayer keeps trying while the host loads. If a connection attempt fails temporarily, Quick Load waits 4 seconds before trying again. No new attempts start after 5 minutes.
 
-![Waiting for the host to reload, with four seconds until the first reconnect attempt](Screenshots/wait-en.png)
+![Waiting for the host to reload, with options to reconnect now or cancel](Screenshots/wait-en.png)
 
 Click **Cancel** or press `Esc` to stop reconnecting. If you cancel or the connection times out, you can still join manually from the Multiplayer menu.
 
@@ -32,4 +32,4 @@ The host and all players need the same mod version. Enable the mods in this orde
 2. [RimWorld Multiplayer](https://steamcommunity.com/sharedfiles/filedetails/?id=3825809806)
 3. **Multiplayer Quick Load**
 
-**Tested with:** RimWorld 1.7.5028 and RimWorld Multiplayer 0.55. In a direct connection test, the host loaded a save and the other player reconnected automatically.
+**Tested with:** RimWorld 1.7.5041 and RimWorld Multiplayer 0.58. One host and one guest tested repeated reloads, automatic reconnection and cancellation over a password-protected direct connection. Steam relay hasn’t been tested.

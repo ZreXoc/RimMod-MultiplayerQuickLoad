@@ -12,15 +12,15 @@
 
 ![房主的 Esc 菜单，保存下方是「联机读档」](Screenshots/host-zh.png)
 
-模组会先检查存档，检查通过后才会解散房间，按原设置重新开房。检查期间房间仍然在线，关掉提示也不会中断检查。
+存档列表仍由原版或 RimSaves 等模组提供。检查存档时房间仍然在线，关掉提示也不会中断检查。如果 Multiplayer 正在自动保存，房主会等它完成后再按原设置重新开房。
 
 只有在游戏里开房的房主能使用这个入口。专用服务器和承诺模式不支持联机读档。
 
 ## 其他玩家：等游戏自动重连
 
-房主读档时，你会看到下面的提示。倒计时结束后游戏会自动尝试重连。如果房间还没开好，游戏会继续重试，最长等 5 分钟。
+房主读档时，游戏会在 2 秒后自动重连，也可以点 **立即重连** 跳过倒计时。房间还没开好时，由 Multiplayer 继续尝试连接。连接失败后会等 4 秒再试，5 分钟后不再发起新一轮连接。
 
-![等待房主读档，4 秒后开始第 1 次重连](Screenshots/wait-zh.png)
+![等待房主读档，可立即重连或取消](Screenshots/wait-zh.png)
 
 ![重新连接后加载世界的进度条](Screenshots/reconnect-zh.png)
 
@@ -34,4 +34,4 @@
 2. [RimWorld Multiplayer](https://steamcommunity.com/sharedfiles/filedetails/?id=3825809806)
 3. **Multiplayer Quick Load**
 
-**测试范围：** RimWorld 1.7.5028 + RimWorld Multiplayer 0.55，已通过房主与一名玩家直连读档、自动重连测试。
+**测试范围：** RimWorld 1.7.5041 + RimWorld Multiplayer 0.58。房主与一名玩家在密码房间直连，已验证连续读档、自动重连和取消重连。未测试 Steam 中继。

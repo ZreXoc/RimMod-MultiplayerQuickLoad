@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
   <CT.MQL.HostReload>The host is loading a save.</CT.MQL.HostReload>
-  <MQL.WaitForHost>Waiting for the host to reload. Reconnect attempt {0} in {1}s. Cancel to stop.</MQL.WaitForHost>
+  <MQL.WaitForHost>The host is loading a save. Reconnect attempt {0} starts in {1}s.</MQL.WaitForHost>
+  <MQL.ReconnectNow>Reconnect now</MQL.ReconnectNow>
+  <MQL_WaitForAutosave>Waiting for the autosave to finish. The room will stay online until then.</MQL_WaitForAutosave>
   <MQL.RejoinTimeout>Timed out waiting for the host to reload. You can still join manually.</MQL.RejoinTimeout>
   <MQL_LoadMenu>Load multiplayer save</MQL_LoadMenu>
   <MQL_ConfirmReload>Load “{0}”? Unsaved progress will be lost. The room will reopen with the same settings, and other players will be notified to reconnect.</MQL_ConfirmReload>
