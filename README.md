@@ -34,4 +34,6 @@
 2. [RimWorld Multiplayer](https://steamcommunity.com/sharedfiles/filedetails/?id=3825809806)
 3. **Multiplayer Quick Load**
 
-**测试范围：** RimWorld 1.7.5041 + RimWorld Multiplayer 0.58。房主与一名玩家在密码房间直连，已验证连续读档、自动重连和取消重连。未测试 Steam 中继。
+**兼容性：** Quick Load 1.1.1 适配 RimWorld Multiplayer 0.60。已在 RimWorld 1.7.5041 运行时验证补丁加载和读档通知，尚未进行 0.60 双端联机测试。
+
+此前在 Multiplayer 0.58 的密码房间中，房主与一名玩家通过直连验证了连续读档、自动重连和取消重连。未测试 Steam 中继。

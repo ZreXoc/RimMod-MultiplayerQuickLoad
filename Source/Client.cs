@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
@@ -11,7 +12,6 @@ namespace MultiplayerQuickLoad;
 internal static class Client
 {
     const string Reload = "CT.MQL.HostReload";
-    const string HostLeft = "CT.Session.HostLeft";
     static readonly Type Runtime = AccessTools.TypeByName("ColonyTogether.SessionRuntime");
     static readonly Type Remote = AccessTools.TypeByName("ColonyTogether.Remote");
     static readonly FieldInfo RemoteError = AccessTools.Field(Remote, "Error");
@@ -41,21 +41,22 @@ internal static class Client
     static class Farewell
     {
         // Change just this farewell's native terminal reason, before native queue drain.
-        static string Reason() => sendingReload ? Reload : HostLeft;
+        static string Reason(string original) => sendingReload ? Reload : original;
         static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
-            bool found = false;
+            // MP 0.60 loads the reason from a generated field instead of a literal.
+            var setter = AccessTools.PropertySetter(AccessTools.TypeByName("ColonyTogether.Packet"), "Error");
+            int matches = 0;
             foreach (var i in instructions)
             {
-                if (i.opcode == OpCodes.Ldstr && Equals(i.operand, HostLeft))
+                if (i.Calls(setter))
                 {
-                    found = true;
-                    i.opcode = OpCodes.Call;
-                    i.operand = AccessTools.Method(typeof(Farewell), nameof(Reason));
+                    matches++;
+                    yield return new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(Farewell), nameof(Reason)));
                 }
                 yield return i;
             }
-            if (!found) throw new MissingMethodException("MP farewell reason not found");
+            if (matches != 1) throw new MissingMethodException("Expected one MP farewell error assignment");
         }
     }
 
@@ -114,9 +115,13 @@ internal static class Client
         expectedRetry = next;
     }
 
-    [HarmonyPatch("ColonyTogether.SessionRuntime", "ShowRetry")]
+    [HarmonyPatch]
     static class RetryDialog
     {
+        // ShowRetry's name is generated in 0.60. Only the dialog consumes retryError.
+        static MethodBase TargetMethod() => AccessTools.GetDeclaredMethods(Runtime).Single(m =>
+            m.IsStatic && m.ReturnType == typeof(void) && m.GetParameters().Length == 0 &&
+            PatchProcessor.GetOriginalInstructions(m).Any(i => i.LoadsField(RetryError)));
         static bool Prefix()
         {
             var next = expectedRetry;

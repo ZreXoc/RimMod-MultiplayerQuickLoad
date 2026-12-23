@@ -32,4 +32,6 @@ The host and all players need the same mod version. Enable the mods in this orde
 2. [RimWorld Multiplayer](https://steamcommunity.com/sharedfiles/filedetails/?id=3825809806)
 3. **Multiplayer Quick Load**
 
-**Tested with:** RimWorld 1.7.5041 and RimWorld Multiplayer 0.58. One host and one guest tested repeated reloads, automatic reconnection and cancellation over a password-protected direct connection. Steam relay hasn’t been tested.
+**Compatibility:** Quick Load 1.1.1 supports RimWorld Multiplayer 0.60. Patch installation and reload notification logic were verified in the RimWorld 1.7.5041 runtime. A two-player session on 0.60 hasn’t been tested yet.
+
+On Multiplayer 0.58, one host and one guest tested repeated reloads, automatic reconnection and cancellation over a password-protected direct connection. Steam relay hasn’t been tested.
