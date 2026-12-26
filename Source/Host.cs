@@ -22,7 +22,7 @@ internal static class Host
     private static readonly FieldInfo Settings = AccessTools.Field(GetLobby.ReturnType, "Settings");
     private static readonly MethodInfo Copy = AccessTools.Method(Settings.FieldType, "Copy");
     private static readonly Func<bool> Production = AccessTools.PropertyGetter(Runtime, "Production").CreateDelegate<Func<bool>>();
-    private static readonly Action<bool> Farewell = AccessTools.Method(AccessTools.TypeByName("ColonyTogether.SessionFarewell"), "Send").CreateDelegate<Action<bool>>();
+    private static readonly Action<bool, bool> Farewell = AccessTools.Method(AccessTools.TypeByName("ColonyTogether.SessionFarewell"), "Send").CreateDelegate<Action<bool, bool>>();
     private static readonly Action Leave = AccessTools.Method(Runtime, "Leave").CreateDelegate<Action>();
     private static readonly Action<Action, Action<Exception>> AfterPatches = AccessTools.Method(Runtime, "AfterSessionPatches").CreateDelegate<Action<Action, Action<Exception>>>();
     private static readonly MethodInfo HostSavedGame = AccessTools.Method(Runtime, "HostSavedGame");
@@ -153,7 +153,8 @@ internal static class Host
                     var settings = Copy.Invoke(Settings.GetValue(active.lobby), null);
                     // Send the native shutdown frame without generating or distributing
                     // a farewell save of the world the players are about to discard.
-                    Client.NotifyReload(() => Farewell(false));
+                    // toMenu=false keeps Deliver on this thread while the reload marker is set.
+                    Client.NotifyReload(() => Farewell(false, false));
                     reopen = (save, settings);
                     Leave();
                 }

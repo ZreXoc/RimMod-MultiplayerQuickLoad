@@ -37,7 +37,7 @@ internal static class Client
         finally { sendingReload = false; }
     }
 
-    [HarmonyPatch("ColonyTogether.SessionFarewell", "Send")]
+    [HarmonyPatch("ColonyTogether.SessionFarewell", "Deliver")]
     static class Farewell
     {
         // Change just this farewell's native terminal reason, before native queue drain.
